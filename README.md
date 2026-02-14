@@ -1,5 +1,7 @@
 # 缺氧眼冒金星 - 火箭航程计算器 (ONI Spaced Out Rocket Calculator)
 
+[在线预览 (GitHub Pages)](https://nottonyq.github.io/spaced-out-rocket-tool/)
+
 这是一个专门为游戏《缺氧：眼冒金星》(Oxygen Not Included: Spaced Out!) DLC 设计的火箭配置与航程计算工具。
 
 ## 核心功能
