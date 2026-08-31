@@ -163,3 +163,8 @@ const GameData = {
         { id: "Drillcone", name: "钻头前锥", type: "nosecone", burden: 2, height: 4, quality: 500 }
     ]
 };
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = GameData;
+    globalThis.GameData = GameData;
+}

@@ -3,203 +3,323 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>缺氧眼冒金星 - 火箭航程计算器</title>
+    <title>缺氧:眼冒金星 — 火箭任务控制台</title>
+    <meta name="description" content="《缺氧:眼冒金星》DLC 火箭配置与航程计算任务控制台">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div class="app-container">
-        <header class="main-header">
-            <div class="header-branding">
-                <div class="logo-icon">🚀</div>
-                <div class="title-group">
-                    <h1>火箭航程计算器</h1>
-                    <span class="subtitle">缺氧：眼冒金星 DLC</span>
+    <!-- 深空星域背景 -->
+    <canvas id="starfield" aria-hidden="true"></canvas>
+
+    <!-- CRT 扫描线 / 暗角覆盖层 -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- 开机自检画面 -->
+    <div class="boot-screen" id="boot-screen" role="status">
+        <div class="boot-inner">
+            <pre class="boot-logo" aria-hidden="true">
+   ____                    ___  _  _   _  _____
+  / __| ___ _ _  __ _ ___ / _ \| \| | /_\|_   _|      R O C K E T
+  \__ \/ -_) ' \/ _` (_-<| (_) | .` |/ _ \ | |   M I S S I O N
+  |___/\___|_||_\__, /__/ \___/|_|\_/_/ \_\|_|      C O N S O L E
+                |___/</pre>
+            <div class="boot-lines" id="boot-lines"></div>
+            <div class="boot-skip">点击任意处跳过 SKIP ▸</div>
+        </div>
+    </div>
+
+    <div class="app-shell" id="app-shell">
+        <!-- ═══════════ 顶部指令条 ═══════════ -->
+        <header class="cmd-header">
+            <div class="brand">
+                <svg class="brand-glyph" viewBox="0 0 48 48" aria-hidden="true">
+                    <path class="rocket-body" d="M24 4c6 5 9 12 9 20 0 4-1 8-2.5 11h-13C16 32 15 28 15 24c0-8 3-15 9-20z"/>
+                    <circle class="rocket-window" cx="24" cy="20" r="3.6"/>
+                    <path class="rocket-fin" d="M15.5 27 10 37l6-2zM32.5 27 38 37l-6-2z"/>
+                    <path class="rocket-flame" d="M20.5 37c1 4 2 6 3.5 8 1.5-2 2.5-4 3.5-8z"/>
+                </svg>
+                <div class="brand-text">
+                    <h1>火箭任务控制台</h1>
+                    <span class="brand-sub">ROCKET MISSION CONSOLE <i>//</i> 缺氧:眼冒金星 DLC</span>
                 </div>
-                <a href="https://github.com/notTonyQ/spaced-out-rocket-tool" target="_blank" class="github-btn">
-                    <svg height="20" viewBox="0 0 16 16" width="20" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
-                    GitHub
-                </a>
             </div>
-            
+
             <div class="header-controls">
-                <div class="control-group">
-                    <label>驾驶员技能等级 (1-20)</label>
-                    <div class="skill-input-wrapper">
-                        <input type="number" id="pilot-skill" min="1" max="20" value="10" class="number-input">
+                <div class="ctrl ctrl-skill">
+                    <label for="pilot-skill">驾驶员技能 <span class="ctrl-en">PILOT</span></label>
+                    <div class="stepper" id="skill-stepper">
+                        <button type="button" class="stepper-btn" id="skill-dec" aria-label="降低技能等级">−</button>
+                        <input type="number" id="pilot-skill" min="1" max="20" value="10" class="stepper-value" inputmode="numeric">
+                        <button type="button" class="stepper-btn" id="skill-inc" aria-label="提升技能等级">+</button>
                     </div>
                 </div>
-                
-                <div class="control-group">
-                    <label>配置模板</label>
+
+                <div class="ctrl ctrl-template">
+                    <label for="template-selector">配置模板 <span class="ctrl-en">PRESET</span></label>
                     <select id="template-selector" class="custom-select">
-                        <option value="">自定义</option>
+                        <option value="">自定义 CUSTOM</option>
                         <option value="starter">新手探索 (二氧化碳)</option>
                         <option value="steam">中程货运 (蒸汽)</option>
                         <option value="petroleum">远程探索 (石油)</option>
                         <option value="hydrogen_miner">液氢挖矿 (自动)</option>
                     </select>
                 </div>
-                
-                <button id="reset-btn" class="btn-danger">清空配置</button>
+
+                <button id="reset-btn" class="btn btn-ghost" title="清空全部组件">
+                    <span class="btn-glyph">✕</span>清空配置
+                </button>
+
+                <button id="mute-btn" class="btn btn-ghost btn-icon" title="静音开关 (M)" aria-pressed="false">
+                    <span id="mute-icon">♪</span>
+                </button>
+
+                <a href="https://github.com/notTonyQ/spaced-out-rocket-tool" target="_blank" rel="noopener" class="btn btn-ghost btn-icon github-btn" title="GitHub 仓库">
+                    <svg height="16" viewBox="0 0 16 16" width="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+                </a>
             </div>
         </header>
-        
-        <main class="workspace">
-            <aside class="panel module-browser">
-                <div class="panel-header">
-                    <span class="panel-title">组件库</span>
-                    <input type="text" id="search-box" placeholder="搜索组件..." class="search-input">
+
+        <!-- ═══════════ 工作区 ═══════════ -->
+        <div class="workspace">
+            <!-- 左:组件库 -->
+            <aside class="panel panel-libs">
+                <div class="panel-head">
+                    <span class="panel-tag">组件库</span>
+                    <span class="panel-tag-en">MODULES</span>
                 </div>
-                <div id="module-list" class="scroll-container">
-                    <!-- Loaded by JS -->
+                <div class="search-wrap">
+                    <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    <input type="text" id="search-box" placeholder="搜索组件…" class="search-input" autocomplete="off">
                 </div>
+                <div id="module-list" class="module-list" role="list"></div>
+                <div class="libs-foot">单击或拖拽组件至发射台</div>
             </aside>
-            
-            <section class="assembly-area">
-                <div class="blueprint-grid"></div>
-                <div class="rocket-canvas">
-                    <div id="rocket-assembly" class="rocket-stack">
-                        <!-- Rocket modules drop in here -->
-                    </div>
-                    <div class="launch-pad-base"></div>
+
+            <!-- 中:装配台 -->
+            <section class="stage" id="stage" aria-label="火箭装配台">
+                <div class="stage-hud" aria-hidden="true">
+                    <span class="hud-corner tl"></span><span class="hud-corner tr"></span>
+                    <span class="hud-corner bl"></span><span class="hud-corner br"></span>
+                    <div class="hud-readout hud-tl">PAD-01 <i>//</i> 科洛夫星发射场</div>
+                    <div class="hud-readout hud-tr" id="hud-clock">T-00:00:00</div>
+                    <div class="hud-readout hud-bl"> gravity 9.81 m/s² <i>//</i> wind 0.0</div>
+                    <div class="hud-readout hud-br" id="hud-status">系统待命</div>
                 </div>
+                <div class="pad-scene" id="pad-scene">
+                    <div class="gantry" id="gantry" aria-hidden="true">
+                        <div class="gantry-tower"></div>
+                        <div class="gantry-arm"></div>
+                        <div class="gantry-arm lower"></div>
+                    </div>
+                    <div class="rocket-wrap" id="rocket-wrap">
+                        <div id="rocket-assembly" class="rocket-stack" role="list" aria-label="火箭组件"></div>
+                    </div>
+                    <div class="flame" id="flame" aria-hidden="true">
+                        <div class="flame-core"></div>
+                        <div class="flame-mid"></div>
+                        <div class="flame-outer"></div>
+                    </div>
+                    <div class="pad-base" aria-hidden="true">
+                        <div class="pad-deck"></div>
+                        <div class="pad-trench"></div>
+                    </div>
+                </div>
+                <div class="stage-floor" aria-hidden="true"></div>
             </section>
-            
-            <aside class="panel diagnostics">
-                <div class="panel-header">
-                    <span class="panel-title">计算结果与诊断</span>
-                    <a href="https://oxygennotincluded.wiki.gg/zh/wiki/%E7%81%AB%E7%AE%AD#%E7%9C%BC%E5%86%92%E9%87%91%E6%98%9F-0" target="_blank" class="wiki-link-header">Wiki 参考 ↗</a>
+
+            <!-- 右:诊断 -->
+            <aside class="panel panel-diag">
+                <div class="panel-head">
+                    <span class="panel-tag">飞行诊断</span>
+                    <span class="panel-tag-en">TELEMETRY</span>
+                    <a href="https://oxygennotincluded.wiki.gg/zh/wiki/%E7%81%AB%E7%AE%AD#%E7%9C%BC%E5%86%92%E9%87%91%E6%98%9F-0" target="_blank" rel="noopener" class="wiki-link">Wiki ↗</a>
                 </div>
-                
-                <div class="scroll-container no-scrollbar-y">
-                    <div id="validation-output" class="status-feed"></div>
 
-                    <!-- Config Grid -->
-                    <div class="diag-grid">
-                        <div class="diag-col">
-                            <div class="diag-group compact">
-                                <div class="diag-header">燃料配置</div>
-                                <div class="diag-content">
-                                    <label style="font-size: 0.8rem; color: #888; margin-bottom: 5px; display: block;">氧化剂类型</label>
-                                    <select id="oxidizer-type" class="full-width-select" onchange="RocketCalculator.calculate()">
-                                        <option value="Fertilizer">肥料 (1x 效力)</option>
-                                        <option value="Oxylite">氧石 (2x 效力)</option>
-                                        <option value="Liquid Oxygen">液氧 (4x 效力)</option>
-                                    </select>
-                                </div>
+                <div class="diag-scroll">
+                    <!-- 仪表 -->
+                    <div class="gauges">
+                        <div class="gauge">
+                            <svg viewBox="0 0 120 70" class="gauge-svg" aria-hidden="true">
+                                <path class="gauge-track" d="M10 64 A50 50 0 0 1 110 64" />
+                                <path class="gauge-fill" id="gauge-range-arc" d="M10 64 A50 50 0 0 1 110 64" />
+                            </svg>
+                            <div class="gauge-read">
+                                <span id="res-range" class="gauge-num range-glow">0</span>
+                                <span class="gauge-unit">格 MAX RANGE</span>
                             </div>
-
-                            <div class="diag-group compact">
-                                <div class="diag-header">外部辅助</div>
-                                <div class="diag-row checkbox-row">
-                                    <input type="checkbox" id="mission-control-check" onchange="RocketCalculator.calculate()">
-                                    <label for="mission-control-check" style="cursor: pointer;">航天指挥站 (速度 +20%)</label>
-                                </div>
-                            </div>
-
-                            <div class="diag-group compact">
-                                <div class="diag-header">火箭结构</div>
-                                <div class="diag-item">
-                                    <label>总高度 (当前/限制)</label>
-                                    <div class="stat-progress-container">
-                                        <div class="stat-progress">
-                                            <div id="height-bar" class="progress-fill" style="width: 0%"></div>
-                                        </div>
-                                        <span id="res-height" class="progress-text-inline">0 / 0</span>
-                                    </div>
-                                </div>
-                                <div class="diag-item">
-                                    <label>总发电量</label>
-                                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--accent-green);">
-                                        <span id="res-power-total">0 W</span>
-                                        <span style="font-size: 0.8rem; color: #888; font-weight: normal; margin-left: 10px;">
-                                            (引擎: <span id="res-power-engine">0</span>W | 太阳能: <span id="res-power-solar">0</span>W)
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="diag-item">
-                                    <label>总负担</label>
-                                    <span id="res-burden" class="digital-readout-large color-warn">0</span>
-                                </div>
-                            </div>
+                            <label class="gauge-label">最大航程</label>
                         </div>
+                        <div class="gauge">
+                            <svg viewBox="0 0 120 70" class="gauge-svg" aria-hidden="true">
+                                <path class="gauge-track" d="M10 64 A50 50 0 0 1 110 64" />
+                                <path class="gauge-fill" id="gauge-speed-arc" d="M10 64 A50 50 0 0 1 110 64" />
+                            </svg>
+                            <div class="gauge-read">
+                                <span id="res-speed" class="gauge-num speed-glow">0</span>
+                                <span class="gauge-unit">格/周期 VELOCITY</span>
+                            </div>
+                            <label class="gauge-label">飞行速度</label>
+                        </div>
+                    </div>
 
-                        <div class="diag-col">
-                            <div class="diag-group highlight compact">
-                                <div class="diag-header">飞行性能</div>
-                                <div class="gauge-container vertical">
-                                    <div class="gauge">
-                                        <label>最大航程</label>
-                                        <div class="value-unit-group">
-                                            <span id="res-range" class="gauge-value-large range-glow">0</span>
-                                            <span class="gauge-unit">格</span>
-                                        </div>
-                                    </div>
-                                    <div class="gauge">
-                                        <label>飞行速度</label>
-                                        <div class="value-unit-group">
-                                            <span id="res-speed" class="gauge-value-large speed-glow">0</span>
-                                            <span class="gauge-unit">格/周期</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    <!-- 任务日志 -->
+                    <div class="log-block">
+                        <div class="log-head">任务日志 <span class="log-head-en">EVENT LOG</span></div>
+                        <div id="validation-output" class="log-feed" aria-live="polite"></div>
+                    </div>
 
-                            <div class="diag-group compact small-text">
-                                <div class="diag-header">加成详情</div>
-                                <div class="diag-row">
-                                    <div class="diag-item half">
-                                        <label>驾驶员加成</label>
-                                        <span id="res-bonus" class="color-accent">0%</span>
-                                    </div>
-                                    <div class="diag-item half">
-                                        <label>其他加成</label>
-                                        <span id="res-misc-bonus" class="color-accent">0%</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="diag-group compact">
-                                <div class="diag-header">载重与能力</div>
-                                <div class="diag-row">
-                                    <div class="diag-item half">
-                                        <label>燃料总量</label>
-                                        <span id="res-fuel-usage" class="digital-readout-medium">0 kg</span>
-                                    </div>
-                                    <div class="diag-item half">
-                                        <label>氧化剂总量</label>
-                                        <span id="res-ox-usage" class="digital-readout-medium">0 kg</span>
-                                    </div>
-                                </div>
-                                <div class="diag-row" id="cargo-stats-row" style="display: none; margin-top: 10px;">
-                                    <div class="diag-item">
-                                        <label>货运能力 (吨)</label>
-                                        <div style="display: flex; gap: 10px; font-size: 0.9rem; color: #fff;">
-                                            <span id="res-cargo-solid" style="color: #2ecc71;">固体: 0t</span>
-                                            <span id="res-cargo-liquid" style="color: #3498db;">液体: 0t</span>
-                                            <span id="res-cargo-gas" style="color: #f1c40f;">气体: 0t</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="diag-item" style="display: none;">
-                                    <span id="res-mass">0</span>
-                                </div>
-                            </div>
+                    <!-- 高度限制 -->
+                    <div class="stat-block">
+                        <div class="stat-line">
+                            <label>总高度 <span class="stat-en">HEIGHT</span></label>
+                            <span id="res-height" class="stat-val mono">0 / 0</span>
+                        </div>
+                        <div class="limit-bar">
+                            <div id="height-bar" class="limit-fill"></div>
+                            <div class="limit-ticks" aria-hidden="true"></div>
+                        </div>
+                    </div>
+
+                    <!-- 燃料配置 -->
+                    <div class="stat-block">
+                        <div class="stat-line head"><span class="blk-title">燃料配置 <span class="stat-en">PROPELLANT</span></span></div>
+                        <label class="field-label" for="oxidizer-type">氧化剂类型</label>
+                        <select id="oxidizer-type" class="custom-select full">
+                            <option value="Fertilizer">肥料 (1x 效力)</option>
+                            <option value="Oxylite">氧石 (2x 效力)</option>
+                            <option value="Liquid Oxygen">液氧 (4x 效力)</option>
+                        </select>
+                        <div class="stat-line" style="margin-top:.7rem">
+                            <label>燃料总量</label><span id="res-fuel-usage" class="stat-val mono">0 kg</span>
+                        </div>
+                        <div class="stat-line">
+                            <label>氧化剂总量</label><span id="res-ox-usage" class="stat-val mono">0 kg</span>
+                        </div>
+                    </div>
+
+                    <!-- 外部辅助 -->
+                    <div class="stat-block">
+                        <div class="stat-line head"><span class="blk-title">外部辅助 <span class="stat-en">AIDS</span></span></div>
+                        <label class="toggle-row" for="mission-control-check">
+                            <input type="checkbox" id="mission-control-check">
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-text">航天指挥站 <em>速度 +20%</em></span>
+                        </label>
+                        <div class="stat-line" style="margin-top:.6rem">
+                            <label>驾驶员加成</label><span id="res-bonus" class="stat-val accent">+0%</span>
+                        </div>
+                        <div class="stat-line">
+                            <label>其他加成</label><span id="res-misc-bonus" class="stat-val accent">+0%</span>
+                        </div>
+                    </div>
+
+                    <!-- 火箭结构 -->
+                    <div class="stat-block">
+                        <div class="stat-line head"><span class="blk-title">火箭结构 <span class="stat-en">STRUCTURE</span></span></div>
+                        <div class="stat-line">
+                            <label>总负担</label><span id="res-burden" class="stat-val warn mono">0</span>
+                        </div>
+                        <div class="stat-line">
+                            <label>总发电量</label>
+                            <span class="stat-val"><span id="res-power-total" class="mono ok">0 W</span>
+                                <span class="stat-sub mono">引擎 <span id="res-power-engine">0</span> · 太阳能 <span id="res-power-solar">0</span></span>
+                            </span>
+                        </div>
+                        <div class="power-bar" aria-hidden="true">
+                            <div id="power-engine-fill" class="power-engine"></div>
+                            <div id="power-solar-fill" class="power-solar"></div>
+                        </div>
+                    </div>
+
+                    <!-- 载重 -->
+                    <div class="stat-block" id="cargo-block" style="display:none">
+                        <div class="stat-line head"><span class="blk-title">货运能力 <span class="stat-en">CARGO</span></span></div>
+                        <div class="cargo-chips">
+                            <span id="res-cargo-solid" class="chip chip-solid">固体 0t</span>
+                            <span id="res-cargo-liquid" class="chip chip-liquid">液体 0t</span>
+                            <span id="res-cargo-gas" class="chip chip-gas">气体 0t</span>
                         </div>
                     </div>
                 </div>
             </aside>
-        </main>
+        </div>
+
+        <!-- ═══════════ 底部状态条 ═══════════ -->
+        <footer class="cmd-footer">
+            <span class="foot-item mono" id="foot-module-count">组件 0</span>
+            <span class="foot-sep">┃</span>
+            <span class="foot-hint">单击装配 <i>//</i> 拖拽入坞 <i>//</i> <kbd>Enter</kbd> 发射 <i>//</i> <kbd>M</kbd> 静音</span>
+            <span class="foot-right mono">GLM-5.3-FLASH BUILD <i>//</i> <a href="https://github.com/notTonyQ/spaced-out-rocket-tool" target="_blank" rel="noopener">notTonyQ/spaced-out-rocket-tool</a></span>
+        </footer>
     </div>
+
+    <!-- 倒计时覆盖层 -->
+    <div class="countdown-overlay" id="countdown" aria-hidden="true">
+        <div class="count-num" id="count-num">5</div>
+        <div class="count-ring" id="count-ring"></div>
+    </div>
+
+    <!-- 任务报告 -->
+    <div class="report-overlay" id="report" aria-hidden="true">
+        <div class="report-card" role="dialog" aria-label="任务报告">
+            <div class="report-head">
+                <span class="report-title">任务报告</span>
+                <span class="report-title-en">MISSION REPORT</span>
+                <span class="report-stamp" id="report-stamp">APPROVED</span>
+            </div>
+            <div class="report-grid">
+                <div class="report-cell big">
+                    <label>最大航程 RANGE</label>
+                    <span id="report-range" class="mono">0</span><small>格</small>
+                </div>
+                <div class="report-cell big">
+                    <label>飞行速度 SPEED</label>
+                    <span id="report-speed" class="mono">0</span><small>格/周期</small>
+                </div>
+                <div class="report-cell">
+                    <label>总高度 HEIGHT</label>
+                    <span id="report-height" class="mono">0</span>
+                </div>
+                <div class="report-cell">
+                    <label>总负担 BURDEN</label>
+                    <span id="report-burden" class="mono">0</span>
+                </div>
+                <div class="report-cell">
+                    <label>燃料 FUEL</label>
+                    <span id="report-fuel" class="mono">0</span><small>kg</small>
+                </div>
+                <div class="report-cell">
+                    <label>氧化剂 OXIDIZER</label>
+                    <span id="report-ox" class="mono">0</span><small>kg</small>
+                </div>
+                <div class="report-cell">
+                    <label>发电 POWER</label>
+                    <span id="report-power" class="mono">0</span><small>W</small>
+                </div>
+                <div class="report-cell">
+                    <label>评价 GRADE</label>
+                    <span id="report-grade" class="grade">—</span>
+                </div>
+            </div>
+            <button id="report-close" class="btn btn-primary">返回装配台 ▸</button>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div class="toast-rack" id="toast-rack" aria-live="polite"></div>
 
     <!-- Data -->
     <script src="js/data.js"></script>
     <!-- Logic -->
     <script src="js/calculator.js"></script>
     <script src="js/builder.js"></script>
+    <!-- FX -->
+    <script src="js/audio.js"></script>
+    <script src="js/effects.js"></script>
     <!-- UI -->
     <script src="js/ui.js"></script>
 </body>
